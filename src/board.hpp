@@ -50,6 +50,7 @@ public:
     {
         int rank = 7,
             file = 0;
+
         for (auto ch : fen)
             if (ch == ' ')
                 return;

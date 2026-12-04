@@ -28,10 +28,10 @@ void drawTiles()
 
 void drawSelection()
 {
+    static sf::RectangleShape highlight({cellSize, cellSize});
+
     if (!selectedPiecePos.has_value())
         return;
-
-    static sf::RectangleShape highlight({cellSize, cellSize});
 
     highlight.setFillColor(transparent_yellow);
     highlight.setPosition({selectedPiecePos->x * cellSize, (7 - selectedPiecePos->y) * cellSize});
@@ -60,15 +60,13 @@ void drawPieces()
     for (unsigned rank = 0; rank < 8; rank++)
         for (unsigned file = 0; file < 8; file++)
         {
-            optional<Piece> cell = board[rank][file];
+            optional<Piece> piece = board[rank][file];
 
-            if (!cell.has_value())
+            if (!piece.has_value())
                 continue;
 
-            Piece piece = cell.value();
-
-            unsigned textureX = static_cast<unsigned>(piece.type) * cellSize,
-                     textureY = !static_cast<unsigned>(piece.color) * cellSize;
+            unsigned textureX = static_cast<unsigned>(piece->type) * cellSize,
+                     textureY = !static_cast<unsigned>(piece->color) * cellSize;
 
             sprites.setTextureRect({{textureX, textureY}, {cellSize, cellSize}});
             sprites.setPosition({file * cellSize, (7 - rank) * cellSize});
