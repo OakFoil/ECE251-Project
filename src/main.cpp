@@ -10,7 +10,7 @@ const sf::Font font("assets/Roboto-Regular.ttf");
 sf::RenderWindow window(sf::VideoMode({cellSize * 8, cellSize * 8 + 48}), "Chess");
 
 Board board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
-optional<Position> selectedPiece;
+optional<Position> selectedPiecePos;
 
 void drawTiles()
 {
@@ -28,21 +28,22 @@ void drawTiles()
 
 void drawSelection()
 {
-    if (!selectedPiece.has_value())
+    if (!selectedPiecePos.has_value())
         return;
 
     static sf::RectangleShape highlight({cellSize, cellSize});
 
     highlight.setFillColor(transparent_yellow);
-    highlight.setPosition({selectedPiece->x * cellSize, (7 - selectedPiece->y) * cellSize});
+    highlight.setPosition({selectedPiecePos->x * cellSize, (7 - selectedPiecePos->y) * cellSize});
 
     window.draw(highlight);
 }
 
 void drawStatus()
 {
-    static sf::Text status(font, "White to move");
+    static sf::Text status(font, "");
 
+    status.setString(board.turn == PieceColor::White ? "White to move" : "Black to move");
     status.setFillColor(light_blue);
     sf::FloatRect bounds = status.getLocalBounds();
     status.setOrigin({bounds.position.x + bounds.size.x / 2, bounds.position.y});
@@ -76,6 +77,20 @@ void drawPieces()
         }
 }
 
+void handleCellClicks(unsigned rank, unsigned file)
+{
+    optional<Piece> &clickedPiece = board[rank][file];
+
+    if (!selectedPiecePos.has_value() && clickedPiece.has_value() && clickedPiece->color == board.turn)
+        selectedPiecePos = {file, rank};
+
+    else if (selectedPiecePos.has_value())
+    {
+        board.move(selectedPiecePos.value(), {file, rank});
+        selectedPiecePos.reset();
+    }
+}
+
 int main()
 {
     while (window.isOpen())
@@ -91,20 +106,7 @@ int main()
                     unsigned file = click->position.x / cellSize,
                              rank = 7 - click->position.y / cellSize;
 
-                    if (!selectedPiece.has_value() && board[rank][file].has_value())
-                        selectedPiece = {file, rank};
-
-                    else if (selectedPiece.has_value())
-                    {
-                        if (selectedPiece.value() == Position{file, rank})
-                            selectedPiece.reset();
-                        else
-                        {
-                            board[rank][file] = board[selectedPiece->y][selectedPiece->x];
-                            board[selectedPiece->y][selectedPiece->x].reset();
-                            selectedPiece.reset();
-                        }
-                    }
+                    handleCellClicks(rank, file);
                 }
         }
 

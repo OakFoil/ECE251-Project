@@ -18,6 +18,10 @@ enum class PieceColor
     Black
 };
 
+constexpr PieceColor nextColor(PieceColor color) { return color == PieceColor::White
+                                                              ? PieceColor::Black
+                                                              : PieceColor::White; }
+
 struct Piece
 {
     PieceType type;
@@ -30,6 +34,8 @@ private:
     array<array<optional<Piece>, 8>, 8> board;
 
 public:
+    PieceColor turn;
+
     optional<Piece> &operator[](string_view strPos)
     {
         unsigned file = strPos[0] - 'a',
@@ -62,5 +68,23 @@ public:
 
                 file++;
             }
+    }
+
+    bool move(Position oldPos, Position newPos)
+    {
+        optional<Piece> &selectedPiece = board[oldPos.y][oldPos.x],
+                        &clickedPiece = board[newPos.y][newPos.x];
+
+        if (!selectedPiece.has_value() ||
+            selectedPiece->color != turn ||
+            clickedPiece.has_value() && clickedPiece->color == selectedPiece->color)
+            return false;
+
+        clickedPiece = selectedPiece;
+        selectedPiece.reset();
+
+        turn = nextColor(turn);
+
+        return true;
     }
 };
