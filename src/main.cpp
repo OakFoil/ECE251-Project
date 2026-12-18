@@ -119,7 +119,7 @@ int main()
                 window.close();
             else if (const auto *click =
                          event->getIf<sf::Event::MouseButtonPressed>())
-                if (click->button == sf::Mouse::Button::Left && click->position.y < cellSize * 8)
+                if (click->button == sf::Mouse::Button::Left && click->position.y < cellSize * 8) //this ignores the words under the bourd
                 {
                     unsigned file = click->position.x / cellSize,
                              rank = 7 - click->position.y / cellSize;
@@ -135,7 +135,7 @@ int main()
         drawPieces();
 
         drawSelection();
-        
+
         drawLegalMoves();
 
         drawStatus();
