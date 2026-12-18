@@ -32,8 +32,81 @@ class Board
 {
 private:
     array<array<optional<Piece>, 8>, 8> board;
+    bool isPathClear(Position from, Position to) const
+    {
+        int dx = static_cast<int>(to.x) - static_cast<int>(from.x);
+        int dy = static_cast<int>(to.y) - static_cast<int>(from.y);
+        int stepX = (dx > 0) - (dx < 0);
+        int stepY = (dy > 0) - (dy < 0);
 
+        int x = from.x + stepX,
+            y = from.y + stepY;
+
+        while (x != static_cast<int>(to.x) || y != static_cast<int>(to.y))
+        {
+            if (board[y][x].has_value())
+                return false;
+            x += stepX;
+            y += stepY;
+        }
+        return true;
+    }
 public:
+        bool isLegalMove(Position from, Position to) const
+    {
+        if (from == to)
+            return false;
+
+        const optional<Piece> &piece = board[from.y][from.x];
+        const optional<Piece> &target = board[to.y][to.x];
+
+        if (!piece.has_value())
+            return false;
+        if (target.has_value() && target->color == piece->color)
+            return false;
+
+        int dx = static_cast<int>(to.x) - static_cast<int>(from.x);
+        int dy = static_cast<int>(to.y) - static_cast<int>(from.y);
+        int adx = abs(dx), ady = abs(dy);
+
+        switch (piece->type)
+        {
+        case PieceType::Rook:
+            return (dx == 0 || dy == 0) && isPathClear(from, to);
+
+        case PieceType::Bishop:
+            return adx == ady && isPathClear(from, to);
+
+        case PieceType::Queen:
+            return (dx == 0 || dy == 0 || adx == ady) && isPathClear(from, to);
+
+        case PieceType::Knight:
+            return (adx == 1 && ady == 2) || (adx == 2 && ady == 1);
+
+        case PieceType::King:
+            return adx <= 1 && ady <= 1;
+
+        case PieceType::Pawn:
+        {
+            bool white = piece->color == PieceColor::White;
+            int dir = white ? 1 : -1;
+            unsigned startRank = white ? 1 : 6;
+
+            if (dx == 0 && dy == dir)                       // one step forward
+                return !target.has_value();
+
+            if (dx == 0 && dy == 2 * dir && from.y == startRank) // two steps from start
+                return !target.has_value() && !board[from.y + dir][from.x].has_value();
+
+            if (adx == 1 && dy == dir)                      // diagonal capture
+                return target.has_value();
+
+            return false;
+        }
+        }
+        return false;
+    }
+
     PieceColor turn;
 
     optional<Piece> &operator[](string_view strPos)
@@ -46,30 +119,37 @@ public:
 
     array<optional<Piece>, 8> &operator[](unsigned rank) { return board[rank]; }
 
-    Board(string_view fen)
+Board(string_view fen)
+{
+    int rank = 7,
+        file = 0;
+
+    for (size_t i = 0; i < fen.size(); i++)
     {
-        int rank = 7,
+        char ch = fen[i];
+
+        if (ch == ' ')
+        {
+            turn = (fen[i + 1] == 'w') ? PieceColor::White : PieceColor::Black;
+            return;
+        }
+        else if (ch == '/')
+        {
+            rank--;
             file = 0;
+        }
+        else if (ch >= '1' && ch <= '8')
+            file += ch - '0';
+        else
+        {
+            PieceType type = static_cast<PieceType>(static_cast<string_view>("qkrnbp").find(tolower(ch)));
+            PieceColor color = isupper(ch) ? PieceColor::White : PieceColor::Black;
+            board[rank][file] = {type, color};
 
-        for (auto ch : fen)
-            if (ch == ' ')
-                return;
-            else if (ch == '/')
-            {
-                rank--;
-                file = 0;
-            }
-            else if (ch >= '1' && ch <= '8')
-                file += ch - '0';
-            else
-            {
-                PieceType type = static_cast<PieceType>(static_cast<string_view>("qkrnbp").find(tolower(ch)));
-                PieceColor color = isupper(ch) ? PieceColor::White : PieceColor::Black;
-                board[rank][file] = {type, color};
-
-                file++;
-            }
+            file++;
+        }
     }
+}
 
     bool move(Position oldPos, Position newPos)
     {
@@ -78,8 +158,8 @@ public:
 
         if (!selectedPiece.has_value() ||
             selectedPiece->color != turn ||
-            clickedPiece.has_value() && clickedPiece->color == selectedPiece->color)
-            return false;
+                !isLegalMove(oldPos, newPos))
+                 return false;
 
         clickedPiece = selectedPiece;
         selectedPiece.reset();

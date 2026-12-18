@@ -39,6 +39,26 @@ void drawSelection()
     window.draw(highlight);
 }
 
+void drawLegalMoves()
+{
+    static sf::CircleShape dot(cellSize / 6.f);
+    dot.setOrigin({dot.getRadius(), dot.getRadius()});
+    dot.setFillColor(sf::Color(0, 0, 0, 70));
+
+    if (!selectedPiecePos.has_value())
+        return;
+
+    for (unsigned rank = 0; rank < 8; rank++)
+        for (unsigned file = 0; file < 8; file++)
+            if (board.isLegalMove(selectedPiecePos.value(), {file, rank}))
+            {
+                dot.setPosition({(file + 0.5f) * cellSize,
+                                 (7 - rank + 0.5f) * cellSize});
+                window.draw(dot);
+            }
+}
+
+
 void drawStatus()
 {
     static sf::Text status(font, "");
@@ -99,7 +119,7 @@ int main()
                 window.close();
             else if (const auto *click =
                          event->getIf<sf::Event::MouseButtonPressed>())
-                if (click->button == sf::Mouse::Button::Left)
+                if (click->button == sf::Mouse::Button::Left && click->position.y < cellSize * 8)
                 {
                     unsigned file = click->position.x / cellSize,
                              rank = 7 - click->position.y / cellSize;
@@ -115,6 +135,8 @@ int main()
         drawPieces();
 
         drawSelection();
+        
+        drawLegalMoves();
 
         drawStatus();
 
