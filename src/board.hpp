@@ -52,7 +52,7 @@ private:
         return true;
     }
 public:
-        bool isLegalMove(Position from, Position to) const
+        bool canPieceMove(Position from, Position to) const
     {
         if (from == to)
             return false;
@@ -105,6 +105,18 @@ public:
         }
         }
         return false;
+    }
+
+    bool isLegalMove(Position from, Position to) const{
+        if (!canPieceMove(from, to)) {
+            return false;
+        }
+        
+        Board copy = *this;
+        PieceColor movingColor = copy.board[from.y][from.x]->color;
+        copy.board[to.y][to.x] = copy.board[from.y][from.x];
+        copy.board[from.y][from.x].reset();
+        return !copy.isInCheck(movingColor);
     }
 
     PieceColor turn;
@@ -167,5 +179,35 @@ Board(string_view fen)
         turn = nextColor(turn);
 
         return true;
+    }
+
+    optional<Position> findKing(PieceColor color) const {
+        for (unsigned rank = 0; rank < 8; rank++) {
+            for (unsigned file = 0; file < 8; file++ ) {
+                const auto &piece = board[rank][file];
+                
+                if (piece.has_value() && piece->type == PieceType::King && piece->color == color) {
+                    return Position{file, rank};
+                }
+            }
+        }
+        return nullopt;
+    }
+
+    bool isInCheck(PieceColor color) const {
+        optional<Position> kingPos = findKing(color);
+        if (!kingPos.has_value()) {
+            return false;
+        }
+        for (unsigned rank = 0; rank < 8; rank++) {
+            for (unsigned file = 0; file < 8; file++ ) {
+                const auto &piece = board[rank][file];
+                
+                if (piece.has_value() && piece->color != color && canPieceMove({file, rank}, kingPos.value())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 };
