@@ -210,4 +210,21 @@ Board(string_view fen)
         }
         return false;
     }
+
+bool hasLegalMove(PieceColor color) const
+{
+    for (unsigned rank = 0; rank < 8; rank++)
+        for (unsigned file = 0; file < 8; file++)
+        {
+            const auto &piece = board[rank][file];
+            if (!piece.has_value() || piece->color != color)
+                continue;
+
+            for (unsigned r = 0; r < 8; r++)
+                for (unsigned f = 0; f < 8; f++)
+                    if (isLegalMove({file, rank}, {f, r}))
+                        return true;
+        }
+    return false;
+}
 };
