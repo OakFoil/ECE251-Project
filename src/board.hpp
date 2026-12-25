@@ -210,4 +210,40 @@ Board(string_view fen)
         }
         return false;
     }
+
+    bool hasAnyLegalMove(PieceColor color) const{
+        for (unsigned fromRank = 0; fromRank < 8; fromRank++) {
+            for (unsigned fromFile = 0; fromFile < 8; fromFile++) {
+                
+                const auto &from = board[fromRank][fromFile];
+
+                if (from.has_value() && from->color == color) {
+                    for (unsigned toRank = 0; toRank < 8; toRank ++) {
+                        for (unsigned toFile = 0; toFile < 8; toFile ++) {
+                            
+                            if (isLegalMove({fromFile, fromRank}, {toFile, toRank})) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    bool isCheckmate(PieceColor color) const {
+        if (isInCheck(color) && !hasAnyLegalMove(color)) {
+            return true;
+        }
+        return false;
+    }
+
+    bool isStalemate(PieceColor color) const {
+        if (!isInCheck(color) && !hasAnyLegalMove(color)) {
+            return true;
+        }
+        return false;
+    }
+
 };
