@@ -43,7 +43,7 @@ void drawLegalMoves()
 {
     static sf::CircleShape dot(cellSize / 6.f);
     dot.setOrigin({dot.getRadius(), dot.getRadius()});
-    dot.setFillColor(sf::Color(0, 0, 0, 70));
+    dot.setFillColor(sf::Color(0, 0, 0, 130));
 
     if (!selectedPiecePos.has_value())
         return;
@@ -63,7 +63,17 @@ void drawStatus()
 {
     static sf::Text status(font, "");
 
-    status.setString(board.turn == PieceColor::White ? "White to move" : "Black to move");
+if (!board.hasAnyLegalMove(board.turn))
+    status.setString(board.isInCheck(board.turn)
+                         ? (board.turn == PieceColor::White ? "Checkmate - Black wins" : "Checkmate - White wins")
+                         : "Stalemate");
+else
+{
+    string text = board.turn == PieceColor::White ? "White to move" : "Black to move";
+    if (board.isInCheck(board.turn))
+        text += " - Check";
+    status.setString(text);
+}
     status.setFillColor(light_blue);
     sf::FloatRect bounds = status.getLocalBounds();
     status.setOrigin({bounds.position.x + bounds.size.x / 2, bounds.position.y});
@@ -109,6 +119,24 @@ void handleCellClicks(unsigned rank, unsigned file)
     }
 }
 
+void drawCheck()
+{
+    static sf::RectangleShape highlight({cellSize, cellSize});
+
+    if (!board.isInCheck(board.turn))
+        return;
+
+    optional<Position> kingPos = board.findKing(board.turn);
+    if (!kingPos.has_value())
+        return;
+
+    bool mate = !board.hasAnyLegalMove(board.turn);
+    highlight.setFillColor(mate ? sf::Color(200, 0, 0, 170) : sf::Color(255, 0, 0, 100));
+    highlight.setPosition({kingPos->x * cellSize, (7 - kingPos->y) * cellSize});
+
+    window.draw(highlight);
+}
+
 int main()
 {
     while (window.isOpen())
@@ -131,6 +159,8 @@ int main()
         window.clear();
 
         drawTiles();
+
+        drawCheck();
 
         drawPieces();
 
