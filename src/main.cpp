@@ -63,7 +63,7 @@ void drawStatus()
 {
     static sf::Text status(font, "");
 
-if (!board.hasLegalMove(board.turn))
+if (!board.hasAnyLegalMove(board.turn))
     status.setString(board.isInCheck(board.turn)
                          ? (board.turn == PieceColor::White ? "Checkmate - Black wins" : "Checkmate - White wins")
                          : "Stalemate");
@@ -130,7 +130,7 @@ void drawCheck()
     if (!kingPos.has_value())
         return;
 
-    bool mate = !board.hasLegalMove(board.turn);
+    bool mate = !board.hasAnyLegalMove(board.turn);
     highlight.setFillColor(mate ? sf::Color(200, 0, 0, 170) : sf::Color(255, 0, 0, 100));
     highlight.setPosition({kingPos->x * cellSize, (7 - kingPos->y) * cellSize});
 

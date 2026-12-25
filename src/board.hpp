@@ -292,20 +292,39 @@ Board(string_view fen)
         return false;
     }
 
-bool hasLegalMove(PieceColor color) const
-{
-    for (unsigned rank = 0; rank < 8; rank++)
-        for (unsigned file = 0; file < 8; file++)
-        {
-            const auto &piece = board[rank][file];
-            if (!piece.has_value() || piece->color != color)
-                continue;
+    bool hasAnyLegalMove(PieceColor color) const{
+        for (unsigned fromRank = 0; fromRank < 8; fromRank++) {
+            for (unsigned fromFile = 0; fromFile < 8; fromFile++) {
+                
+                const auto &from = board[fromRank][fromFile];
 
-            for (unsigned r = 0; r < 8; r++)
-                for (unsigned f = 0; f < 8; f++)
-                    if (isLegalMove({file, rank}, {f, r}))
-                        return true;
+                if (from.has_value() && from->color == color) {
+                    for (unsigned toRank = 0; toRank < 8; toRank ++) {
+                        for (unsigned toFile = 0; toFile < 8; toFile ++) {
+                            
+                            if (isLegalMove({fromFile, fromRank}, {toFile, toRank})) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
         }
-    return false;
-}
+        return false;
+    }
+
+    bool isCheckmate(PieceColor color) const {
+        if (isInCheck(color) && !hasAnyLegalMove(color)) {
+            return true;
+        }
+        return false;
+    }
+
+    bool isStalemate(PieceColor color) const {
+        if (!isInCheck(color) && !hasAnyLegalMove(color)) {
+            return true;
+        }
+        return false;
+    }
+
 };
